@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>簡易YouTubeクローン</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f9f9f9; }
+        header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd; padding-bottom: 10px; margin-bottom: 20px; }
+        h1 { color: #ff0000; margin: 0; }
+        .upload-box { background: #fff; padding: 15px; border-radius: 5px; border: 1px solid #ddd; margin-bottom: 20px; }
+        .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .video-card { background: #fff; border: 1px solid #ddd; border-radius: 5px; overflow: hidden; }
+        video { width: 100%; aspect-ratio: 16/9; background: #000; }
+        .video-info { padding: 10px; }
+        .video-title { font-weight: bold; margin: 0; font-size: 16px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>MyYouTube</h1>
+    </header>
+
+    <div class="upload-box">
+        <h3>動画を投稿する</h3>
+        <form action="/api/upload" method="POST" enctype="multipart/form-data">
+            <input type="text" name="title" placeholder="動画のタイトル" required style="width: 250px; padding: 5px; margin-right: 10px;">
+            <input type="file" name="videoFile" accept="video/*" required>
+            <button type="submit" style="padding: 5px 15px; background: #ff0000; color: #fff; border: none; cursor: pointer;">アップロード</button>
+        </form>
+    </div>
+
+    <h2>おすすめ動画</h2>
+    <div class="video-grid" id="videoGrid">
+        </div>
+
+    <script>
+        // サーバーから動画一覧を取得して画面に表示する関数
+        async function loadVideos() {
+            const response = await fetch('/api/videos');
+            const videos = await response.json();
+            const grid = document.getElementById('videoGrid');
+            grid.innerHTML = ''; // 初期化
+
+            if (videos.length === 0) {
+                grid.innerHTML = '<p>まだ動画がありません。上のフォームから投稿してください。</p>';
+                return;
+            }
+
+            videos.forEach(video => {
+                const card = document.createElement('div');
+                card.className = 'video-card';
+                card.innerHTML = `
+                    <video controls src="/videos/${video.filename}"></video>
+                    <div class="video-info">
+                        <p class="video-title">${escapeHtml(video.title)}</p>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // セキュリティ対策（XSS対策）用のエスケープ関数
+        function escapeHtml(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // ページ読み込み時に動画一覧を読み込む
+        loadVideos();
+    </script>
+</body>
+</html>
